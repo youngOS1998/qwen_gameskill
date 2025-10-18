@@ -1,0 +1,21 @@
+# python generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+outputs/
+output_lora/
+dataset/
+demo/
+wandb/
+*.md
+*.egg-info
+
+# venv
+.venv
+
+# log files
+*.log
+*.mp4
+*.jsonl

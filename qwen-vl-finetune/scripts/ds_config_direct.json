@@ -1,0 +1,40 @@
+{
+  "fp16": {
+    "enabled": false
+  },
+  "bf16": {
+    "enabled": true
+  },
+  "train_micro_batch_size_per_gpu": 1,
+  "train_batch_size": 64,
+  "gradient_accumulation_steps": 32,
+  "zero_optimization": {
+    "stage": 3,
+    "offload_optimizer": {
+      "device": "cpu",
+      "pin_memory": true
+    },
+    "offload_param": {
+      "device": "cpu",
+      "pin_memory": true
+    },
+    "allgather_partitions": true,
+    "allgather_bucket_size": 50000000.0,
+    "overlap_comm": true,
+    "reduce_scatter": true,
+    "reduce_bucket_size": 50000000.0,
+    "contiguous_gradients": true,
+    "sub_group_size": 100000000.0,
+    "elastic_checkpoint": true,
+    "stage3_max_live_parameters": 100000000.0,
+    "stage3_max_reuse_distance": 100000000.0,
+    "stage3_prefetch_bucket_size": 5000000.0,
+    "stage3_param_persistence_threshold": 10000.0,
+    "stage3_gather_16bit_weights_on_model_save": true,
+    "round_robin_gradients": true
+  },
+  "gradient_clipping": 1.0,
+  "steps_per_print": 10,
+  "wall_clock_breakdown": false,
+  "memory_breakdown": true
+}

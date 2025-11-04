@@ -132,12 +132,23 @@ def train(attn_implementation="flash_attention_2"):
 
     if "qwen2.5" in model_args.model_name_or_path.lower():
         print('cache_dir: ',training_args.cache_dir)
-        model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-            model_args.model_name_or_path,
-            cache_dir=training_args.cache_dir,
-            attn_implementation=attn_implementation,
-            torch_dtype=(torch.bfloat16 if training_args.bf16 else None),
-        )
+        # 检查是否使用DeepSpeed，如果是则加载到CPU
+        if hasattr(training_args, 'deepspeed') and training_args.deepspeed:
+            print("检测到DeepSpeed配置，将模型加载到CPU以确保参数分片")
+            model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+                model_args.model_name_or_path,
+                cache_dir=training_args.cache_dir,
+                attn_implementation=attn_implementation,
+                torch_dtype=(torch.bfloat16 if training_args.bf16 else None),
+                device_map=None,  # 不自动移动到GPU
+            )
+        else:
+            model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+                model_args.model_name_or_path,
+                cache_dir=training_args.cache_dir,
+                attn_implementation=attn_implementation,
+                torch_dtype=(torch.bfloat16 if training_args.bf16 else None),
+            )
         data_args.image_processor = AutoProcessor.from_pretrained(
             model_args.model_name_or_path,
         ).image_processor

@@ -434,32 +434,37 @@ class LazySupervisedDataset(Dataset):
                 for merged_thw in video_grid_thw_merged
             ]
         chat_sources = copy.deepcopy([e["conversations"] for e in sources])
-        data_dict = preprocess_qwen_2_visual(
-            chat_sources,
-            self.tokenizer,
-            grid_thw_image=grid_thw_merged if grid_thw_merged else None,
-            grid_thw_video=video_grid_thw_merged if video_grid_thw_merged else None,
-        )
-        position_ids, _ = self.get_rope_index(
-            self.data_args.image_processor.merge_size,
-            data_dict["input_ids"],
-            image_grid_thw=torch.stack(grid_thw, dim=0) if grid_thw else None,
-            video_grid_thw=(
-                torch.stack(video_grid_thw, dim=0) if video_grid_thw else None
-            ),
-            second_per_grid_ts=second_per_grid_ts if second_per_grid_ts else None,
-        )
-        if "image" not in sources[0] and "video" not in sources[0]:
-            grid_thw_merged = None
-            sources = copy.deepcopy([e["conversations"] for e in sources])
+        
+        # 检查是否为纯文本样本
+        is_text_only = "image" not in sources[0] and "video" not in sources[0]
+        
+        if is_text_only:
+            # 纯文本样本：只调用一次preprocess_qwen_2_visual
             data_dict = preprocess_qwen_2_visual(
-                sources, self.tokenizer, grid_thw=grid_thw_merged
+                chat_sources, self.tokenizer, grid_thw_image=None, grid_thw_video=None
             )
             position_ids = (
                 torch.arange(0, data_dict["input_ids"].size(1))
                 .view(1, -1)
                 .unsqueeze(0)
                 .expand(3, -1, -1)
+            )
+        else:
+            # 包含图像/视频的样本：正常处理
+            data_dict = preprocess_qwen_2_visual(
+                chat_sources,
+                self.tokenizer,
+                grid_thw_image=grid_thw_merged if grid_thw_merged else None,
+                grid_thw_video=video_grid_thw_merged if video_grid_thw_merged else None,
+            )
+            position_ids, _ = self.get_rope_index(
+                self.data_args.image_processor.merge_size,
+                data_dict["input_ids"],
+                image_grid_thw=torch.stack(grid_thw, dim=0) if grid_thw else None,
+                video_grid_thw=(
+                    torch.stack(video_grid_thw, dim=0) if video_grid_thw else None
+                ),
+                second_per_grid_ts=second_per_grid_ts if second_per_grid_ts else None,
             )
 
         data_dict["position_ids"] = position_ids
